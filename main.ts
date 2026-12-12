@@ -499,14 +499,18 @@ export default class GestureNav extends Plugin {
 
 	private showEditModeContextMenu(evt: MouseEvent) {
 		const doc = evt.view?.document ?? activeDocument;
+		const win = doc.defaultView ?? activeWindow;
 		const target = doc.elementFromPoint(evt.clientX, evt.clientY);
 		if (!target) return;
 		target.dispatchEvent(
-			new MouseEvent('contextmenu', {
+			new (win as Window & typeof globalThis).MouseEvent('contextmenu', {
 				bubbles: true,
 				cancelable: true,
+				view: win,
 				clientX: evt.clientX,
 				clientY: evt.clientY,
+				screenX: evt.screenX,
+				screenY: evt.screenY,
 			}),
 		);
 	}
