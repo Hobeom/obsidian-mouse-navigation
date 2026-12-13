@@ -101,6 +101,7 @@ class MockDocument {
 	dispatch(event) {
 		this.beforeDispatch?.();
 		event.target ??= this.target;
+		event.originalView = event.view;
 		event.view ??= this.defaultView;
 		for (const { callback } of [...(this.listeners.get(event.type) ?? [])]) callback(event);
 		if (event.type === 'contextmenu') this.menus.push(event);
@@ -119,11 +120,14 @@ async function harness(settings = {}, { storedData, apiVersion = '1.1.0', availa
 	const commands = [];
 	const savedData = [];
 	let settingsTab;
-	const makeWindow = (document) => ({
-		document, innerWidth: 1024, innerHeight: 768,
-		getComputedStyle: () => ({ getPropertyValue: () => '#123456' }),
-		history: { back: () => actions.push('back'), forward: () => actions.push('forward') },
-	});
+	const makeWindow = (document) => {
+		class WindowMouseEvent extends MockMouseEvent {}
+		return {
+			document, MouseEvent: WindowMouseEvent, innerWidth: 1024, innerHeight: 768,
+			getComputedStyle: () => ({ getPropertyValue: () => '#123456' }),
+			history: { back: () => actions.push('back'), forward: () => actions.push('forward') },
+		};
+	};
 	const win = makeWindow(doc);
 	doc.defaultView = win;
 	const workspace = {
@@ -298,6 +302,23 @@ for (const engine of ['modern-v2', 'legacy-v1']) {
 		assert.equal(h.syntheticMenus().length, 1);
 		assert.equal(h.syntheticMenus()[0].defaultPrevented, false);
 		assert.equal(h.nativeMenu().defaultPrevented, true);
+	});
+
+	test(`${engine}: a stationary pop-out click replays its menu in the pop-out window`, async () => {
+		const h = await harness({ gestureEngine: engine });
+		const otherDoc = h.openWindow();
+		otherDoc.trusted('mousedown', { button: 2, clientX: 410, clientY: 220, screenX: 1410, screenY: 1220 });
+		otherDoc.trusted('mouseup', { button: 2, clientX: 410, clientY: 220, screenX: 1410, screenY: 1220 });
+
+		const menus = otherDoc.menus.filter((event) => !event.isTrusted);
+		assert.equal(menus.length, 1);
+		const menu = menus[0];
+		assert.equal(menu.originalView, otherDoc.defaultView);
+		assert.equal(menu instanceof otherDoc.defaultView.MouseEvent, true);
+		assert.equal(menu.clientX, 410);
+		assert.equal(menu.clientY, 220);
+		assert.equal(menu.isTrusted, false);
+		assert.equal(h.syntheticMenus().length, 0);
 	});
 
 	test(`${engine}: editor gesture then stationary non-Markdown click does not replay`, async () => {
