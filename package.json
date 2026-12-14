@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"test": "node --test tests/*.test.mjs",
-		"lint": "eslint main.ts gesture types locales --ext .ts",
+		"lint": "eslint main.ts gesture types locales",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
@@ -15,6 +15,7 @@
 	"license": "MIT",
 	"devDependencies": {
 		"@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+		"@eslint/js": "10.0.1",
 		"@types/node": "^16.11.6",
 		"@typescript-eslint/eslint-plugin": "^8.75.0",
 		"@typescript-eslint/parser": "^8.75.0",
@@ -22,6 +23,6 @@
 		"eslint": "^10.17.0",
 		"obsidian": "1.14.4",
 		"tslib": "2.4.0",
-		"typescript": "4.7.4"
+		"typescript": "5.9.3"
 	}
 }

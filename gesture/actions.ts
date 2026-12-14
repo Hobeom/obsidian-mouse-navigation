@@ -176,7 +176,8 @@ export const ACTION_TABLE: Record<ActionId, Action> = {
     tryWithNotice('maximize window', () => {
       const win = getCurrentWindow();
       if (!win) return;
-      win.isMaximized() ? win.unmaximize() : win.maximize();
+      if (win.isMaximized()) win.unmaximize();
+      else win.maximize();
     }),
   'next-file': (ctx) => tryWithNotice('next file', () => ctx.navigateSibling(1)),
   'prev-file': (ctx) => tryWithNotice('prev file', () => ctx.navigateSibling(-1)),
